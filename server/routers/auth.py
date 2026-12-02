@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 import config
 from database import AuthToken, User, as_utc, utcnow
 from deps import get_current_token, get_db, session_expiry
-from schemas import Credentials, LoginRequest, MeOut, TokenOut, UserOut
+from schemas import Credentials, LoginRequest, MeOut, TokenOut, UserOut, ChangePasswordIn
 from security import (
     DUMMY_HASH,
     hash_password,
@@ -118,3 +118,17 @@ def refresh(token: AuthToken = Depends(get_current_token), db: Session = Depends
     token.revoked_at = utcnow()
     db.flush()
     return _issue_token(db, token.user, session_started_at=token.session_started_at)
+
+@router.post("/change-password")
+def change_password(body: ChangePasswordIn, 
+                    token: AuthToken = Depends(get_current_token),
+                    db: Session = Depends(get_db)):
+    """Change the password for the current user."""
+    user = token.user
+    if not verify_password(body.old_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Invalid old password")
+    if body.old_password == body.new_password:
+        raise HTTPException(status_code=400, detail="New password must be different from old password")
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    return {"message": "Password changed successfully"}
