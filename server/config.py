@@ -4,7 +4,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 
 DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql+psycopg://sahasrareddy@localhost:5432/rino_git"
+    "DATABASE_URL", "postgresql+psycopg://localhost:5432/rino_git"
 )
 
 # --- Auth -------------------------------------------------------------
