@@ -46,4 +46,3 @@ Set `REACT_APP_API_URL` if the API is not on `localhost:8000`.
 cd server && pytest -q            # 34 tests, GitHub is mocked, uses in-memory SQLite
 cd client && CI=true npm test
 ```
-

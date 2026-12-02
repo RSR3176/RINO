@@ -64,7 +64,6 @@ function HomePage({ session, onLogout, onRefresh }) {
   const replaceRepo = (updated) =>
     setRepos((list) => list.map((r) => (r.id === updated.id ? updated : r)));
 
-  // ---- per-repo actions ----
   const handleCheck = async (repo) => {
     setBusyId(repo.id);
     try {
@@ -105,7 +104,7 @@ function HomePage({ session, onLogout, onRefresh }) {
     }
   };
 
-  // ---- toolbar actions ----
+
   const handleAdd = async (e) => {
     e.preventDefault();
     setAdding(true);

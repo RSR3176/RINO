@@ -24,7 +24,7 @@ function GitHubConnect({ account, onChanged, onMessage }) {
         method: 'POST',
         body: { github_username: username || null, github_token: token || null },
       });
-      setToken(''); // never keep the token in component state longer than needed
+      setToken(''); 
       setUsername('');
       onMessage({ type: 'ok', text: r.message });
       onChanged();

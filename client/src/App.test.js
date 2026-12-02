@@ -1,12 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-<<<<<<< HEAD
-test('renders learn react link', () => {
-  render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
-=======
 beforeEach(() => {
   localStorage.clear();
   global.fetch = jest.fn(() =>
@@ -32,5 +26,4 @@ test('an expired stored session is ignored', async () => {
   render(<App />);
   await settle();
   expect(screen.getByRole('heading', { name: /login/i })).toBeInTheDocument();
->>>>>>> eb22de7 (Add token auth, GitHub connect, repo CRUD, readiness checks, homepage UI)
 });

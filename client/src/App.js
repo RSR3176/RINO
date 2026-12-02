@@ -1,13 +1,3 @@
-<<<<<<< HEAD
-import logo from './logo.svg';
-import './App.css';
-import HealthStatus from './Health';
-
-function App() {
-  return (
-    <div>
-      <HealthStatus/>
-=======
 import { useCallback, useEffect, useState } from 'react';
 import './App.css';
 import HealthStatus from './Health';
@@ -75,7 +65,7 @@ function App() {
       ) : (
         <Auth onLogin={handleLogin} notice={notice} />
       )}
->>>>>>> eb22de7 (Add token auth, GitHub connect, repo CRUD, readiness checks, homepage UI)
+
     </div>
   );
 }
