@@ -1,6 +1,4 @@
 # RINO
-<<<<<<< HEAD
-=======
 
 FastAPI backend, React client, PostgreSQL. Connects a user's GitHub account, lists their repos, and checks whether each one is ready for Rino to work on.
 
@@ -48,4 +46,4 @@ Set `REACT_APP_API_URL` if the API is not on `localhost:8000`.
 cd server && pytest -q            # 34 tests, GitHub is mocked, uses in-memory SQLite
 cd client && CI=true npm test
 ```
->>>>>>> eb22de7 (Add token auth, GitHub connect, repo CRUD, readiness checks, homepage UI)
+
