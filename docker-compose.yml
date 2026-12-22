@@ -1,0 +1,80 @@
+# Development and production frontends are selected with Compose profiles:
+#   docker compose --profile dev up --build
+#   docker compose --profile prod up --build
+#
+# PostgreSQL, the backend, and the matching frontend start together.
+# Copy .env.example to .env to override local defaults. Do not commit .env.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rino}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rino}
+      POSTGRES_DB: ${POSTGRES_DB:-rino_git}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: ./server
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-rino}:${POSTGRES_PASSWORD:-rino}@postgres:5432/${POSTGRES_DB:-rino_git}
+      RINO_CORS_ORIGINS: ${RINO_CORS_ORIGINS:-http://localhost:3000}
+      RINO_TOKEN_TTL_MINUTES: ${RINO_TOKEN_TTL_MINUTES:-60}
+      RINO_SESSION_MAX_HOURS: ${RINO_SESSION_MAX_HOURS:-8}
+      GITHUB_API_URL: ${GITHUB_API_URL:-https://api.github.com}
+      RINO_SECRET_KEY: ${RINO_SECRET_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    profiles: ["dev"]
+    build:
+      context: ./client
+      dockerfile: Dockerfile.dev
+    command: ["npm", "run", "start"]
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      BROWSER: "none"
+      REACT_APP_API_URL: ${REACT_APP_API_URL:-http://localhost:8000}
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./client:/app
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      - backend
+
+  frontend-prod:
+    profiles: ["prod"]
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_API_URL: ${REACT_APP_API_URL:-http://localhost:8000}
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  frontend_node_modules:

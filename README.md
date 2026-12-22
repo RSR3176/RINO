@@ -40,6 +40,38 @@ Set `REACT_APP_API_URL` if the API is not on `localhost:8000`.
 3. Click **Check** on a repo, or **Check unchecked** for all of them.
 4. Add, edit, or remove repos from the list. Removing a repo only removes it from Rino.
 
+## Docker Compose
+
+PostgreSQL, the backend, and the frontend run as separate Compose services. PostgreSQL keeps its data in the `postgres_data` volume. The backend reaches PostgreSQL at hostname `postgres` and uses `DATABASE_URL`. It also calls the GitHub API at `GITHUB_API_URL`.
+
+This branch contains the client, the server, and PostgreSQL. It does not include an AI Gateway or an orchestrator.
+
+Copy `.env.example` to `.env` if you want to override the local defaults. Do not commit `.env`. Leave `RINO_SECRET_KEY` unset to let the backend generate one, or set your own key in `.env`.
+
+The backend creates missing tables on startup.
+
+### Select development or production
+
+Development and production are selected with Compose profiles.
+
+Development starts the frontend with `npm run start`:
+
+```bash
+docker compose --profile dev up --build
+```
+
+- Frontend: http://localhost:3000
+- Backend: http://localhost:8000
+- Backend health: http://localhost:8000/health
+
+Production builds the frontend and serves it with Nginx:
+
+```bash
+docker compose --profile prod up --build
+```
+
+The production frontend is also published at http://localhost:3000.
+
 ## Tests
 
 ```bash
