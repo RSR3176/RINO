@@ -9,3 +9,4 @@ server/*.db
 .pytest_cache/
 server/logs/
 *.log
+*.pyc

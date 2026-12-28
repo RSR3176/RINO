@@ -12,7 +12,7 @@ import config
 
 # ---- passwords (scrypt, stdlib only) ------------------------------------
 _N, _R, _P = 2**14, 8, 1
-
+[]
 
 def hash_password(password: str) -> str:
     salt = os.urandom(16)
