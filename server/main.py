@@ -6,11 +6,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import config
 from database import init_db
-from routers import auth, github, repos
+from logging_config import RequestLoggingMiddleware, configure_logging
+from routers import auth, github, repos, scanner
+
+configure_logging()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    configure_logging(force=True)
     init_db()
     yield
 
@@ -24,10 +28,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(RequestLoggingMiddleware)
 
 app.include_router(auth.router)
 app.include_router(github.router)
 app.include_router(repos.router)
+app.include_router(scanner.router)
 
 
 @app.get("/")

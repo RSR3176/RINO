@@ -10,6 +10,8 @@ Source of truth is `server/database.py`. The Postgres DDL is in `server/schema.s
 users 1──* auth_tokens
 users 1──1 github_accounts
 users 1──* repositories        UNIQUE (user_id, full_name)
+repositories 1──* repository_files   UNIQUE (repository_id, file_path)
+repositories 1──* repository_scans
 ```
 
 ### users
@@ -58,6 +60,32 @@ users 1──* repositories        UNIQUE (user_id, full_name)
 | readiness_report | json null | list of checks from the last run |
 | readiness_checked_at | timestamptz null | |
 | created_at, updated_at | timestamptz | |
+
+### repository_files: scanned source files
+| Column | Type | Notes |
+|---|---|---|
+| id | serial PK | |
+| repository_id | FK repositories, cascade | indexed |
+| file_name, file_path | varchar / text | path is repository-relative; unique with repository_id |
+| file_extension, language | varchar null | |
+| file_size | bigint null | |
+| content | text null | decoded UTF-8 source. Not returned by the list API. |
+| content_hash | varchar(64) null | SHA-256 of the raw bytes |
+| commit_sha | varchar(64) null | commit scanned |
+| last_indexed_at | timestamptz null | last successful store/update |
+| created_at, updated_at | timestamptz | |
+
+### repository_scans: one row per scan run
+| Column | Type | Notes |
+|---|---|---|
+| id | serial PK | |
+| repository_id | FK repositories, cascade | indexed |
+| status | varchar | `PENDING`, `IN_PROGRESS`, `COMPLETED`, `PARTIALLY_COMPLETED`, `FAILED` |
+| branch, commit_sha | varchar null | branch and commit that were scanned |
+| started_at, completed_at | timestamptz null | |
+| files_discovered, files_eligible, files_stored, files_updated, files_skipped, files_failed, files_deleted | integer | |
+| error_message | text null | never contains tokens or file contents |
+| created_at | timestamptz | |
 
 ## 2. GitHub connection APIs
 
@@ -113,3 +141,23 @@ Advisory failures show as warnings and do not make the repo "not ready".
 A rate limit or network failure returns an error (`429` / `502`). It is **never** stored as "not ready", so the last good result is kept.
 
 Each full check costs 4 GitHub calls. Unauthenticated GitHub allows 60 calls/hour; authenticated allows 5,000/hour.
+
+## 6. Repository scanner
+
+The scanner reads the repository's working branch (`repositories.branch`), stores supported source files, and never executes repository code.
+
+| Method | Path | |
+|---|---|---|
+| POST | `/repos/{id}/scan` | Queue a scan. Returns `202` and a `PENDING` scan. `409` if GitHub is not connected or a scan is already running. |
+| GET | `/repos/{id}/scan/status` | Latest scan for this repo, or `{scan: null}` if none has run. |
+| GET | `/repos/{id}/files?limit=&offset=` | Stored file metadata. Contents are omitted. |
+
+Scan states: `PENDING` → `IN_PROGRESS` → `COMPLETED`, `PARTIALLY_COMPLETED`, or `FAILED`.
+
+- `COMPLETED`: every eligible file was fetched. Files that disappeared from the tree are deleted.
+- `PARTIALLY_COMPLETED`: at least one file fetch failed. Existing rows are kept; nothing is deleted.
+- `FAILED`: GitHub auth, rate limit, network, missing branch, or another fatal error. Existing rows are kept.
+
+Supported extensions and ignored directories live in `server/scanner_filters.py`. Maximum file size defaults to 1,000,000 bytes (`RINO_SCAN_MAX_FILE_BYTES`).
+
+Errors: `401` not logged in, `404` missing repo or another user's repo, `409` GitHub not connected or scan already running. GitHub failures are stored on the scan row rather than rewriting a previous successful file inventory.

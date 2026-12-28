@@ -133,6 +133,91 @@ class GitHubClient:
             raise GitHubError(502, f"GitHub returned {resp.status_code} for {full_name}")
         return resp.json()
 
+    async def get_commit_sha(self, full_name: str, branch: str) -> str:
+        """Latest commit SHA for `branch`. Raises GitHubError on missing branch."""
+        async with self._client() as c:
+            resp = await self._get(
+                c, f"/repos/{full_name}/commits/{quote(branch, safe='/')}"
+            )
+        if resp.status_code == 404:
+            raise GitHubError(
+                404, f"Branch '{branch}' not found in '{full_name}'."
+            )
+        if resp.status_code == 401:
+            raise GitHubError(401, "GitHub rejected the token (invalid or expired).")
+        if resp.status_code == 403:
+            raise GitHubError(403, f"Access forbidden for '{full_name}'.")
+        if resp.status_code != 200:
+            raise GitHubError(
+                502, f"GitHub returned {resp.status_code} fetching commit for {full_name}"
+            )
+        sha = (resp.json() or {}).get("sha")
+        if not sha:
+            raise GitHubError(502, f"GitHub did not return a commit SHA for {full_name}")
+        return sha
+
+    async def get_tree(
+        self, full_name: str, tree_sha: str, *, recursive: bool = True
+    ) -> dict:
+        params = {"recursive": "1"} if recursive else {}
+        async with self._client() as c:
+            resp = await self._get(
+                c, f"/repos/{full_name}/git/trees/{quote(tree_sha, safe='')}", **params
+            )
+        if resp.status_code == 404:
+            raise GitHubError(404, f"Git tree not found for '{full_name}'.")
+        if resp.status_code == 401:
+            raise GitHubError(401, "GitHub rejected the token (invalid or expired).")
+        if resp.status_code == 403:
+            raise GitHubError(403, f"Access forbidden for '{full_name}'.")
+        if resp.status_code != 200:
+            raise GitHubError(
+                502, f"GitHub returned {resp.status_code} fetching tree for {full_name}"
+            )
+        return resp.json()
+
+    async def list_tree_entries(self, full_name: str, tree_sha: str) -> tuple[list[dict], bool]:
+        """Return (entries, complete). Walks subtrees when GitHub truncates."""
+        data = await self.get_tree(full_name, tree_sha, recursive=True)
+        entries = list(data.get("tree") or [])
+        if not data.get("truncated"):
+            return entries, True
+        walked = await self._walk_tree(full_name, tree_sha)
+        return walked, True
+
+    async def _walk_tree(
+        self, full_name: str, tree_sha: str, prefix: str = ""
+    ) -> list[dict]:
+        data = await self.get_tree(full_name, tree_sha, recursive=False)
+        out: list[dict] = []
+        for item in data.get("tree") or []:
+            path = f"{prefix}/{item['path']}" if prefix else item["path"]
+            entry = {**item, "path": path}
+            if item.get("type") == "tree":
+                out.extend(await self._walk_tree(full_name, item["sha"], path))
+            else:
+                out.append(entry)
+        if data.get("truncated"):
+            raise GitHubError(
+                502, f"GitHub truncated a directory listing for '{full_name}'."
+            )
+        return out
+
+    async def get_blob(self, full_name: str, blob_sha: str) -> dict:
+        async with self._client() as c:
+            resp = await self._get(c, f"/repos/{full_name}/git/blobs/{quote(blob_sha, safe='')}")
+        if resp.status_code == 404:
+            raise GitHubError(404, f"File blob '{blob_sha}' not found in '{full_name}'.")
+        if resp.status_code == 401:
+            raise GitHubError(401, "GitHub rejected the token (invalid or expired).")
+        if resp.status_code == 403:
+            raise GitHubError(403, f"Access forbidden for '{full_name}'.")
+        if resp.status_code != 200:
+            raise GitHubError(
+                502, f"GitHub returned {resp.status_code} fetching blob for {full_name}"
+            )
+        return resp.json()
+
     # ---- readiness -------------------------------------------------------
     async def check_readiness(self, full_name: str) -> dict:
         """Live readiness check.

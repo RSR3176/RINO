@@ -116,3 +116,47 @@ class SyncOut(BaseModel):
 class ChangePasswordIn(BaseModel):
     old_password: str
     new_password: str = Field(min_length=8, max_length=128)
+
+
+class ScanOut(BaseModel):
+    id: int
+    repository_id: int
+    status: str
+    branch: Optional[str] = None
+    commit_sha: Optional[str] = None
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    files_discovered: int = 0
+    files_eligible: int = 0
+    files_stored: int = 0
+    files_updated: int = 0
+    files_skipped: int = 0
+    files_failed: int = 0
+    files_deleted: int = 0
+    error_message: Optional[str] = None
+    created_at: datetime
+
+
+class ScanStatusOut(BaseModel):
+    repository_id: int
+    scan: Optional[ScanOut] = None
+
+
+class RepositoryFileOut(BaseModel):
+    id: int
+    repository_id: int
+    file_name: str
+    file_path: str
+    file_extension: Optional[str] = None
+    language: Optional[str] = None
+    file_size: Optional[int] = None
+    content_hash: Optional[str] = None
+    commit_sha: Optional[str] = None
+    last_indexed_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class RepositoryFileList(BaseModel):
+    total: int
+    items: list[RepositoryFileOut]

@@ -24,6 +24,20 @@ CORS_ORIGINS = [
 # --- GitHub -----------------------------------------------------------
 GITHUB_API_URL = os.getenv("GITHUB_API_URL", "https://api.github.com")
 
+# --- Repository scanner -----------------------------------------------
+# Skip files larger than this (bytes). GitHub's contents API also caps at 1 MB;
+# blob fetches can be larger, but RINO still bounds what it stores.
+SCAN_MAX_FILE_BYTES = int(os.getenv("RINO_SCAN_MAX_FILE_BYTES", str(1_000_000)))
+SCAN_BLOB_CONCURRENCY = int(os.getenv("RINO_SCAN_BLOB_CONCURRENCY", "5"))
+SCAN_DB_BATCH_SIZE = int(os.getenv("RINO_SCAN_DB_BATCH_SIZE", "50"))
+
+# --- Logging ----------------------------------------------------------
+# Read by logging_config at configure time so tests can override the environment.
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+LOG_DIRECTORY = os.getenv("LOG_DIRECTORY", str(BASE_DIR / "logs"))
+LOG_MAX_BYTES = os.getenv("LOG_MAX_BYTES", str(10 * 1024 * 1024))
+LOG_BACKUP_COUNT = os.getenv("LOG_BACKUP_COUNT", "5")
+
 
 def load_secret_key() -> bytes:
     """Fernet key used to encrypt stored GitHub tokens.
